@@ -36,7 +36,6 @@
     <!-- Settings -->
     <string name="group_daily">Daily wallpaper</string>
     <string name="daily_title">Change automatically</string>
-    <string name="daily_subtitle">The newest picture from %1$s, checked every few hours</string>
     <string name="unmetered_title">Only on Wi-Fi</string>
     <string name="unmetered_subtitle">Wait for an unmetered connection before downloading</string>
     <string name="daily_target_title">Apply to</string>
@@ -79,4 +78,39 @@
     <string name="previous_picture">Previous picture</string>
     <string name="next_picture">Next picture</string>
     <string name="close">Close</string>
+    <string name="daily_subtitle_apod">The newest APOD, checked every few hours</string>
+    <string name="daily_subtitle_one">A different picture from %1$s every day</string>
+    <string name="daily_subtitle_mix">A different picture every day, drawn from %1$d collections</string>
+    <string name="last_check_skipped">%1$s · replaced with another picture</string>
+
+    <!-- Collections -->
+    <string name="collections_title">Collections</string>
+    <string name="collections_more">%1$s +%2$d</string>
+    <string name="collections_mode_apod">APOD only: the newest Astronomy Picture of the Day, shortly after NASA publishes it. Pick more collections to mix them in.</string>
+    <string name="collections_mode_mix">Every day, one picture drawn from your %1$d collections, never one you saw lately. APOD joins in with the picture of the day.</string>
+    <string name="today_label">On your screen</string>
+    <string name="today_none">No wallpaper set by Caelum yet</string>
+
+    <!-- Another picture (widget) -->
+    <string name="group_skip">Another picture</string>
+    <string name="widget_name">Another picture</string>
+    <string name="widget_description">One tap swaps today\'s wallpaper for a random picture from your collections</string>
+    <string name="widget_action">Another picture</string>
+    <string name="widget_busy">Finding one…</string>
+    <string name="widget_failed">Caelum couldn\'t find another picture. Check your connection.</string>
+    <string name="widget_add_title">Add widget</string>
+    <string name="widget_add_subtitle">Don\'t like today\'s picture? One tap swaps it for a random one from your collections. The next new picture takes over as usual.</string>
+    <string name="widget_add_manual">Touch and hold your home screen, then Widgets → Caelum.</string>
+    <string name="widget_style_title">Widget look</string>
+    <string name="widget_style_visible">Visible</string>
+    <string name="widget_style_subtle">Subtle</string>
+    <string name="widget_style_invisible">Invisible</string>
+    <string name="widget_style_visible_subtitle">A round button in your wallpaper\'s colours</string>
+    <string name="widget_style_subtle_subtitle">Just a faint icon</string>
+    <string name="widget_style_invisible_subtitle">Nothing to see: an empty spot you tap</string>
+    <string name="skip_target_title">Replace on</string>
+    <string name="skip_target_subtitle">Which screen the widget changes</string>
+    <string name="shortcut_skip_long">Swap today\'s wallpaper</string>
+    <string name="shortcut_widget_short">Widget</string>
+    <string name="shortcut_widget_long">Widget settings</string>
 </resources>

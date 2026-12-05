@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon. Works on every launcher, also where widgets have no settings. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_shuffle"
+        android:shortcutId="another_picture"
+        android:shortcutLongLabel="@string/shortcut_skip_long"
+        android:shortcutShortLabel="@string/widget_action">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.professorengineergit.caelum.widget.SkipShortcutActivity"
+            android:targetPackage="com.professorengineergit.caelum" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_tune"
+        android:shortcutId="widget_settings"
+        android:shortcutLongLabel="@string/shortcut_widget_long"
+        android:shortcutShortLabel="@string/shortcut_widget_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.professorengineergit.caelum.widget.WidgetSettingsActivity"
+            android:targetPackage="com.professorengineergit.caelum" />
+    </shortcut>
+</shortcuts>
