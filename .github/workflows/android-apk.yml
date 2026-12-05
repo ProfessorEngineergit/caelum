@@ -72,7 +72,9 @@ jobs:
 
   attach:
     # Only when run on its own; release.yml publishes the APK together with the rest.
-    if: github.event_name != 'workflow_call'
+    # (Inside a called workflow `github` is the caller's context, so event_name is never
+    # 'workflow_call' there; the workflow name tells the two apart.)
+    if: github.workflow == 'Android APK'
     needs: build
     runs-on: ubuntu-latest
     steps:
