@@ -88,6 +88,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.palette)
+    implementation(libs.androidx.glance.appwidget)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)

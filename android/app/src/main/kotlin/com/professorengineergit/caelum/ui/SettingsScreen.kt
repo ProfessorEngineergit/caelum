@@ -5,12 +5,46 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import kotlinx.coroutines.delay
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import com.professorengineergit.caelum.core.DailyPicker
+import com.professorengineergit.caelum.data.WidgetStyle
+import com.professorengineergit.caelum.data.toImage
+import com.professorengineergit.caelum.ui.theme.Obsidian
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,8 +121,16 @@ fun SettingsScreen(
     onColorMode: (ColorMode) -> Unit,
     onScrolling: (Boolean) -> Unit,
     onHaptics: (Boolean) -> Unit,
+    onOpenCollections: () -> Unit,
+    onSkipTarget: (WallpaperTarget) -> Unit,
+    onWidgetStyle: (WidgetStyle) -> Unit,
+    onPinWidget: suspend () -> Boolean,
+    focusWidget: Boolean = false,
+    onWidgetFocused: () -> Unit = {},
 ) {
     val settings = state.settings
+    val scope = rememberCoroutineScope()
+    val glowColor = MaterialTheme.colorScheme.primary
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     // Every switch and choice answers with its own little haptic.
@@ -144,10 +186,27 @@ fun SettingsScreen(
                     icon = Icons.Rounded.Schedule,
                     polygon = MaterialShapes.Cookie9Sided,
                     title = stringResource(R.string.daily_title),
-                    subtitle = stringResource(R.string.daily_subtitle, state.source.name),
+                    subtitle = dailySubtitle(state),
                     position = Position.FIRST,
                     onClick = { dailyEnabled(!settings.dailyEnabled) },
                     trailing = { Switch(checked = settings.dailyEnabled, onCheckedChange = dailyEnabled) },
+                )
+                SettingRow(
+                    icon = Icons.Rounded.Collections,
+                    polygon = MaterialShapes.Flower,
+                    title = stringResource(R.string.collections_title),
+                    subtitle = collectionNames(state),
+                    position = Position.MIDDLE,
+                    onClick = {
+                        haptics.open()
+                        onOpenCollections()
+                    },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CollectionAvatars(state)
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+                        }
+                    },
                 )
                 SettingRow(
                     icon = Icons.Rounded.Wifi,
@@ -176,15 +235,7 @@ fun SettingsScreen(
                             options = WallpaperTarget.entries,
                             selected = settings.dailyTarget,
                             enabled = settings.dailyEnabled,
-                            label = { target ->
-                                stringResource(
-                                    when (target) {
-                                        WallpaperTarget.HOME -> R.string.target_home_short
-                                        WallpaperTarget.LOCK -> R.string.target_lock_short
-                                        WallpaperTarget.BOTH -> R.string.target_both_short
-                                    },
-                                )
-                            },
+                            label = { target -> stringResource(target.shortLabel()) },
                             onSelect = onDailyTarget,
                         )
                     },
@@ -225,6 +276,99 @@ fun SettingsScreen(
                     onClick = { scrolling(!settings.wallpaperScrolling) },
                     trailing = { Switch(checked = settings.wallpaperScrolling, onCheckedChange = scrolling) },
                 )
+            }
+
+            // Opened from the widget's "Settings": scroll here and let the group glow once.
+            val widgetGroup = remember { BringIntoViewRequester() }
+            val glow = remember { Animatable(0f) }
+            LaunchedEffect(focusWidget) {
+                if (!focusWidget) return@LaunchedEffect
+                // Once the screen has slid in; again after a cold start, when the list may still grow.
+                delay(350)
+                widgetGroup.bringIntoView()
+                delay(450)
+                widgetGroup.bringIntoView()
+                haptics.select()
+                glow.animateTo(1f, tween(220))
+                glow.animateTo(0f, tween(900))
+                onWidgetFocused()
+            }
+            Box(
+                Modifier
+                    .bringIntoViewRequester(widgetGroup)
+                    .drawBehind {
+                        if (glow.value > 0f) {
+                            drawRoundRect(
+                                color = glowColor.copy(alpha = 0.25f * glow.value),
+                                cornerRadius = CornerRadius(32.dp.toPx()),
+                            )
+                        }
+                    },
+            ) {
+            Column {
+            Group(stringResource(R.string.group_skip)) {
+                SettingRow(
+                    icon = Icons.Rounded.Widgets,
+                    polygon = MaterialShapes.Cookie4Sided,
+                    title = stringResource(R.string.widget_add_title),
+                    subtitle = stringResource(R.string.widget_add_subtitle),
+                    position = Position.FIRST,
+                    onClick = {
+                        haptics.click()
+                        scope.launch {
+                            if (!onPinWidget()) {
+                                Toast.makeText(context, R.string.widget_add_manual, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                )
+                SettingRow(
+                    icon = Icons.Rounded.Style,
+                    polygon = MaterialShapes.Ghostish,
+                    title = stringResource(R.string.widget_style_title),
+                    subtitle = stringResource(
+                        when (settings.widgetStyle) {
+                            WidgetStyle.VISIBLE -> R.string.widget_style_visible_subtitle
+                            WidgetStyle.SUBTLE -> R.string.widget_style_subtle_subtitle
+                            WidgetStyle.INVISIBLE -> R.string.widget_style_invisible_subtitle
+                        },
+                    ),
+                    position = Position.MIDDLE,
+                    trailing = { WidgetPreview(state) },
+                    below = {
+                        Choice(
+                            options = WidgetStyle.entries,
+                            selected = settings.widgetStyle,
+                            label = { style ->
+                                stringResource(
+                                    when (style) {
+                                        WidgetStyle.VISIBLE -> R.string.widget_style_visible
+                                        WidgetStyle.SUBTLE -> R.string.widget_style_subtle
+                                        WidgetStyle.INVISIBLE -> R.string.widget_style_invisible
+                                    },
+                                )
+                            },
+                            onSelect = onWidgetStyle,
+                        )
+                    },
+                )
+                SettingRow(
+                    icon = Icons.Rounded.Shuffle,
+                    polygon = MaterialShapes.Burst,
+                    title = stringResource(R.string.skip_target_title),
+                    subtitle = stringResource(R.string.skip_target_subtitle),
+                    position = Position.LAST,
+                    below = {
+                        Choice(
+                            options = WallpaperTarget.entries,
+                            selected = settings.skipTarget,
+                            label = { target -> stringResource(target.shortLabel()) },
+                            onSelect = onSkipTarget,
+                        )
+                    },
+                )
+            }
+            }
             }
 
             Group(stringResource(R.string.group_appearance)) {
@@ -281,10 +425,10 @@ fun SettingsScreen(
     }
 }
 
-private enum class Position { FIRST, MIDDLE, LAST, ONLY }
+internal enum class Position { FIRST, MIDDLE, LAST, ONLY }
 
 @Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
+internal fun Group(title: String, content: @Composable () -> Unit) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmall,
@@ -296,7 +440,7 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 
 /** A row of an expressive segmented list: rounded group ends, tight seams between rows. */
 @Composable
-private fun SettingRow(
+internal fun SettingRow(
     icon: ImageVector,
     polygon: RoundedPolygon,
     title: String,
@@ -354,7 +498,7 @@ private fun SettingRow(
 }
 
 @Composable
-private fun <T> Choice(
+internal fun <T> Choice(
     options: List<T>,
     selected: T,
     label: @Composable (T) -> String,
@@ -406,7 +550,108 @@ private fun lastCheckText(at: Long?, result: DailyResult?): String {
             DailyResult.APPLIED -> R.string.last_check_applied
             DailyResult.UP_TO_DATE -> R.string.last_check_up_to_date
             DailyResult.FAILED -> R.string.last_check_failed
+            DailyResult.SKIPPED -> R.string.last_check_skipped
         },
         time,
     )
+}
+
+private fun WallpaperTarget.shortLabel(): Int = when (this) {
+    WallpaperTarget.HOME -> R.string.target_home_short
+    WallpaperTarget.LOCK -> R.string.target_lock_short
+    WallpaperTarget.BOTH -> R.string.target_both_short
+}
+
+/** What "Change automatically" does with the collections chosen. */
+@Composable
+private fun dailySubtitle(state: UiState): String {
+    val ids = state.settings.dailySources
+    return when {
+        DailyPicker.isApodOnly(ids) -> stringResource(R.string.daily_subtitle_apod)
+        ids.size == 1 -> stringResource(R.string.daily_subtitle_one, state.sources.firstOrNull { it.id in ids }?.name.orEmpty())
+        else -> stringResource(R.string.daily_subtitle_mix, ids.size)
+    }
+}
+
+/** "APOD, ESA/Hubble +2". */
+@Composable
+private fun collectionNames(state: UiState): String {
+    val names = state.sources.filter { it.id in state.settings.dailySources }.map { it.name }
+    val shown = names.take(2).joinToString(", ")
+    return if (names.size > 2) stringResource(R.string.collections_more, shown, names.size - 2) else shown
+}
+
+/** The widget as it would sit on the current wallpaper, in the chosen style. */
+@Composable
+private fun WidgetPreview(state: UiState) {
+    val style = state.settings.widgetStyle
+    val wallpaper = state.settings.lastApplied?.toImage()?.thumbnailUrl(small = true)
+    Box(
+        Modifier
+            .size(56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, Obsidian))),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (wallpaper != null) {
+            AsyncImage(model = wallpaper, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+        AnimatedContent(
+            targetState = style,
+            transitionSpec = {
+                (fadeIn(effects) + scaleIn(spatial, initialScale = 0.6f))
+                    .togetherWith(fadeOut(effects) + scaleOut(spatial, targetScale = 0.6f))
+            },
+            label = "widget-style",
+        ) { shown ->
+            when (shown) {
+                WidgetStyle.VISIBLE -> Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(16.dp))
+                }
+                WidgetStyle.SUBTLE -> Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(16.dp))
+                // A faint outline only here in the preview, to show where the invisible spot sits.
+                WidgetStyle.INVISIBLE -> Box(
+                    Modifier
+                        .size(28.dp)
+                        .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
+                )
+            }
+        }
+    }
+}
+
+/** The first few chosen collections as little overlapping shapes, each wearing its newest picture. */
+@Composable
+private fun CollectionAvatars(state: UiState) {
+    val chosen = state.sources.withIndex().filter { it.value.id in state.settings.dailySources }.take(3)
+    Box(Modifier.padding(end = 4.dp)) {
+        chosen.forEachIndexed { i, (index, source) ->
+            val cover = (state.feeds[source.id] as? Feed.Ready)?.images?.firstOrNull { !it.isVideo }?.thumbnailUrl(small = true)
+            val shape = SourceShapes[index % SourceShapes.size].toShape()
+            Box(
+                Modifier
+                    .offset(x = (i * 18).dp)
+                    .size(30.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(2.dp)
+                    .clip(shape)
+                    .background(Color(source.accent)),
+            ) {
+                if (cover != null) {
+                    AsyncImage(model = cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+        // Reserve the width the overlapping avatars take.
+        Spacer(Modifier.width((30 + (chosen.size - 1).coerceAtLeast(0) * 18).dp).height(30.dp))
+    }
 }

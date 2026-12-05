@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="obsidian">#FF06070D</color>
+    <!-- The widget preview in the picker (the widget itself takes Material You colours). -->
+    <color name="widget_container">#FFD9E2FF</color>
+    <color name="widget_on_container">#FF0E1B48</color>
 </resources>

@@ -34,7 +34,6 @@
     <!-- Einstellungen -->
     <string name="group_daily">Täglicher Hintergrund</string>
     <string name="daily_title">Automatisch wechseln</string>
-    <string name="daily_subtitle">Das neueste Bild von %1$s, alle paar Stunden geprüft</string>
     <string name="unmetered_title">Nur im WLAN</string>
     <string name="unmetered_subtitle">Erst bei einer nicht getakteten Verbindung herunterladen</string>
     <string name="daily_target_title">Anwenden auf</string>
@@ -77,4 +76,39 @@
     <string name="previous_picture">Vorheriges Bild</string>
     <string name="next_picture">Nächstes Bild</string>
     <string name="close">Schließen</string>
+    <string name="daily_subtitle_apod">Das neueste APOD, alle paar Stunden geprüft</string>
+    <string name="daily_subtitle_one">Jeden Tag ein anderes Bild aus %1$s</string>
+    <string name="daily_subtitle_mix">Jeden Tag ein anderes Bild aus %1$d Sammlungen</string>
+    <string name="last_check_skipped">%1$s · durch ein anderes Bild ersetzt</string>
+
+    <!-- Sammlungen -->
+    <string name="collections_title">Sammlungen</string>
+    <string name="collections_more">%1$s +%2$d</string>
+    <string name="collections_mode_apod">Nur APOD: das neueste Astronomy Picture of the Day, kurz nachdem die NASA es veröffentlicht. Wähle weitere Sammlungen, um sie dazuzumischen.</string>
+    <string name="collections_mode_mix">Jeden Tag ein Bild aus deinen %1$d Sammlungen, nie eines, das du gerade erst hattest. APOD ist mit dem Bild des Tages dabei.</string>
+    <string name="today_label">Gerade auf deinem Bildschirm</string>
+    <string name="today_none">Caelum hat noch keinen Hintergrund gesetzt</string>
+
+    <!-- Anderes Bild (Widget) -->
+    <string name="group_skip">Anderes Bild</string>
+    <string name="widget_name">Anderes Bild</string>
+    <string name="widget_description">Ein Tipp tauscht den heutigen Hintergrund gegen ein zufälliges Bild aus deinen Sammlungen</string>
+    <string name="widget_action">Anderes Bild</string>
+    <string name="widget_busy">Suche eins…</string>
+    <string name="widget_failed">Caelum hat kein anderes Bild gefunden. Prüfe deine Verbindung.</string>
+    <string name="widget_add_title">Widget hinzufügen</string>
+    <string name="widget_add_subtitle">Gefällt dir das heutige Bild nicht? Ein Tipp tauscht es gegen ein zufälliges aus deinen Sammlungen. Mit dem nächsten neuen Bild geht es normal weiter.</string>
+    <string name="widget_add_manual">Halte den Startbildschirm gedrückt und wähle Widgets → Caelum.</string>
+    <string name="widget_style_title">Aussehen des Widgets</string>
+    <string name="widget_style_visible">Sichtbar</string>
+    <string name="widget_style_subtle">Dezent</string>
+    <string name="widget_style_invisible">Unsichtbar</string>
+    <string name="widget_style_visible_subtitle">Ein runder Knopf in den Farben deines Hintergrunds</string>
+    <string name="widget_style_subtle_subtitle">Nur ein blasses Symbol</string>
+    <string name="widget_style_invisible_subtitle">Nichts zu sehen: eine leere Stelle zum Antippen</string>
+    <string name="skip_target_title">Ersetzen auf</string>
+    <string name="skip_target_subtitle">Welchen Bildschirm das Widget ändert</string>
+    <string name="shortcut_skip_long">Heutigen Hintergrund tauschen</string>
+    <string name="shortcut_widget_short">Widget</string>
+    <string name="shortcut_widget_long">Widget-Einstellungen</string>
 </resources>

@@ -9,6 +9,7 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.professorengineergit.caelum.core.DailyPicker
 import com.professorengineergit.caelum.core.HttpClient
 import com.professorengineergit.caelum.core.SourceRegistry
 import com.professorengineergit.caelum.core.USER_AGENT
@@ -96,9 +97,11 @@ class CaelumApplication : Application(), SingletonImageLoader.Factory {
         // Keep the daily job in step with the settings, wherever they change.
         scope.launch {
             container.settings.settings
-                .map { it.dailyEnabled to it.unmeteredOnly }
+                .map { Triple(it.dailyEnabled, it.unmeteredOnly, DailyPicker.isApodOnly(it.dailySources)) }
                 .distinctUntilChanged()
-                .collect { (enabled, unmetered) -> DailyWallpaper.schedule(this@CaelumApplication, enabled, unmetered) }
+                .collect { (enabled, unmetered, apodOnly) ->
+                    DailyWallpaper.schedule(this@CaelumApplication, enabled, unmetered, apodOnly)
+                }
         }
     }
 

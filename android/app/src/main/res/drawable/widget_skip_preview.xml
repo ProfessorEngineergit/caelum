@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget picker shows: the visible style, a tonal circle with the shuffle icon. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="56dp" android:height="56dp" android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/widget_container" />
+        </shape>
+    </item>
+    <item
+        android:width="26dp"
+        android:height="26dp"
+        android:drawable="@drawable/ic_widget_shuffle_preview"
+        android:gravity="center" />
+</layer-list>

@@ -10,6 +10,8 @@ import com.professorengineergit.caelum.core.ImageSource
 import com.professorengineergit.caelum.data.ColorMode
 import com.professorengineergit.caelum.data.Settings
 import com.professorengineergit.caelum.data.WallpaperTarget
+import com.professorengineergit.caelum.data.WidgetStyle
+import com.professorengineergit.caelum.widget.SkipWidgetState
 import com.professorengineergit.caelum.data.toImage
 import com.professorengineergit.caelum.work.DailyWallpaper
 import kotlinx.coroutines.CancellationException
@@ -40,14 +42,23 @@ data class UiState(
     val feeds: Map<String, Feed> = emptyMap(),
     /** The picture picked in each source's carousel; the newest when absent. */
     val picked: Map<String, String> = emptyMap(),
+    /** A picture shown at the front of its source's list although the feed lacks it (the current wallpaper). */
+    val extra: Map<String, CosmicImage> = emptyMap(),
     /** The wallpaper being set right now (drives the warp animation); null when idle. */
     val apply: ApplyState? = null,
     /** False until the stored settings have been read, so the first frame doesn't flash APOD. */
     val loaded: Boolean = false,
+    /** A skip to another picture (widget or app) is waiting or running. */
+    val skipping: Boolean = false,
 ) {
     val source: ImageSource get() = sources.firstOrNull { it.id == settings.sourceId } ?: sources.first()
     val feed: Feed get() = feeds[source.id] ?: Feed.Loading
-    val images: List<CosmicImage> get() = (feed as? Feed.Ready)?.images.orEmpty()
+    val images: List<CosmicImage>
+        get() {
+            val loaded = (feed as? Feed.Ready)?.images.orEmpty()
+            val pinned = extra[source.id]?.takeIf { e -> loaded.none { it.id == e.id } }
+            return if (pinned != null && feed is Feed.Ready) listOf(pinned) + loaded else loaded
+        }
     val image: CosmicImage? get() = images.firstOrNull { it.id == picked[source.id] } ?: images.firstOrNull()
     val applying: Boolean get() = apply?.status == ApplyStatus.RUNNING
 }
@@ -72,8 +83,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val local = MutableStateFlow(UiState(sources = container.sources.all))
 
-    val state: StateFlow<UiState> = combine(local, settingsRepo.settings) { state, settings ->
-        state.copy(settings = settings, loaded = true)
+    val state: StateFlow<UiState> = combine(
+        local,
+        settingsRepo.settings,
+        DailyWallpaper.skipRunning(application),
+    ) { state, settings, skipping ->
+        state.copy(settings = settings, loaded = true, skipping = skipping)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
     private val _messages = Channel<UserMessage>(Channel.BUFFERED)
@@ -118,11 +133,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!image.isVideo) container.wallpaper.prepare(image, s.settings.wallpaperScrolling)
     }
 
+    /** Browses another source. The daily wallpaper has its own collections ([setDailySources]). */
     fun selectSource(id: String) {
+        viewModelScope.launch { settingsRepo.setSource(id) }
+    }
+
+    /** The collections the daily wallpaper is drawn from; a change takes effect right away. */
+    fun setDailySources(ids: Set<String>) {
+        if (ids.isEmpty()) return
         viewModelScope.launch {
-            settingsRepo.setSource(id)
+            settingsRepo.setDailySources(ids)
             if (settingsRepo.current().dailyEnabled) DailyWallpaper.runNow(getApplication())
         }
+    }
+
+    /** Swaps the wallpaper for a random picture from the collections, like the widget. */
+    fun skipNow() {
+        if (state.value.skipping) return
+        viewModelScope.launch {
+            SkipWidgetState.start(getApplication())
+            DailyWallpaper.skipNow(getApplication(), fromWidget = false)
+        }
+    }
+
+    /**
+     * Opens [image] (the wallpaper on screen now) for browsing and preview: its source
+     * becomes the one shown, with the picture at the front if the feed doesn't have it.
+     */
+    fun browse(image: CosmicImage) {
+        local.update { s ->
+            s.copy(extra = s.extra + (image.sourceId to image), picked = s.picked + (image.sourceId to image.id))
+        }
+        viewModelScope.launch { settingsRepo.setSource(image.sourceId) }
     }
 
     fun pick(image: CosmicImage) {
@@ -203,6 +245,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setDailyTarget(target: WallpaperTarget) = viewModelScope.launch { settingsRepo.setDailyTarget(target) }
+    fun setSkipTarget(target: WallpaperTarget) = viewModelScope.launch { settingsRepo.setSkipTarget(target) }
+    fun setWidgetStyle(style: WidgetStyle) = viewModelScope.launch {
+        settingsRepo.setWidgetStyle(style)
+        SkipWidgetState.refresh(getApplication())
+    }
+
+    /** Asks the launcher to place the widget; false when it can't (the user adds it by hand). */
+    suspend fun pinWidget(): Boolean = SkipWidgetState.requestPin(getApplication())
     fun setUnmeteredOnly(value: Boolean) = viewModelScope.launch { settingsRepo.setUnmeteredOnly(value) }
     fun setColorMode(mode: ColorMode) = viewModelScope.launch { settingsRepo.setColorMode(mode) }
     /**

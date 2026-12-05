@@ -11,8 +11,12 @@ The same ten sources as the desktop apps, NASA APOD first.
   a multi-browse carousel and segmented lists.
 - **Set as wallpaper** on the home screen, the lock screen or both. Huge originals are
   decoded no larger than the display needs.
-- **Daily wallpaper.** WorkManager checks the chosen source every few hours and sets the
-  newest picture, only when it changed. It can wait for Wi-Fi.
+- **Daily wallpaper.** WorkManager checks every few hours and sets the day's picture, only
+  when it changed. APOD alone gives the newest APOD; pick more collections and one picture
+  a day is drawn from them all (APOD included), never one shown lately. It can wait for Wi-Fi.
+- **"Another picture" widget.** One tap swaps today's wallpaper (an APOD that is mostly
+  text, say) for a random picture from your collections; the next new picture takes over
+  again. Visible, subtle or invisible, for the home screen, the lock screen or both.
 - English and German.
 
 ## Build

@@ -128,7 +128,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** One expressive shape per source, in registry order. */
-private val SourceShapes = listOf(
+internal val SourceShapes = listOf(
     MaterialShapes.Cookie9Sided,
     MaterialShapes.Sunny,
     MaterialShapes.Clover4Leaf,
@@ -435,7 +435,7 @@ private fun SourcePicker(state: UiState, sources: List<ImageSource>, selectedId:
 
 /** A source, shown by its newest real picture. */
 @Composable
-private fun SourceTile(source: ImageSource, cover: String?, polygonIndex: Int, selected: Boolean, onClick: () -> Unit) {
+internal fun SourceTile(source: ImageSource, cover: String?, polygonIndex: Int, selected: Boolean, onClick: () -> Unit) {
     val accent = Color(source.accent)
     val scale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.86f,
