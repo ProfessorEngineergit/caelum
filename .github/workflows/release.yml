@@ -67,7 +67,9 @@ jobs:
   macos:
     needs: version
     if: needs.version.outputs.publish == 'true'
-    runs-on: macos-14
+    # macos-latest: GitHub retires fixed images (macos-14 stopped starting at all, which
+    # cancelled the job and skipped the release). The build only needs the default Xcode.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
